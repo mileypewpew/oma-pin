@@ -89,40 +89,15 @@ BarWidget {
     onTriggered: root.linger = false
   }
 
-  WidgetButton {
+  // Native bar styling, matching the built-in omarchy.microphone widget so the
+  // camera indicator reads as its sibling on the bar: a filled icon with the
+  // theme's `active` highlight while in use, a hollow icon when idle.
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-
-    // Filled camera while in use, hollow outline when idle.
     text: root.alert ? "󰄀" : "󰵝"
     active: root.alert
     tooltipText: root.alert ? strings.t("inuse") : strings.t("idle")
-
-    opacity: 1.0
-
-    // Gentle pulse while alerting, to draw the eye. Runs only when animations
-    // are enabled; otherwise the icon just stays solid.
-    SequentialAnimation {
-      running: root.alert && Style.duration(600) > 0
-      loops: Animation.Infinite
-      onRunningChanged: if (!running)
-        button.opacity = 1.0
-      NumberAnimation {
-        target: button
-        property: "opacity"
-        from: 1.0
-        to: 0.5
-        duration: Style.duration(600)
-        easing.type: Easing.OutCubic
-      }
-      NumberAnimation {
-        target: button
-        property: "opacity"
-        to: 1.0
-        duration: Style.duration(600)
-        easing.type: Easing.OutCubic
-      }
-    }
   }
 }

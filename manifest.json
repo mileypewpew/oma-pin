@@ -5,12 +5,12 @@
   "version": "0.1.0",
   "author": "miley",
   "license": "MIT",
-  "description": "On-screen privacy indicator for the Omarchy bar: lights up whenever a program is actually using your webcam, so a silent capture can't go unnoticed. A microphone indicator is planned.",
+  "description": "On-screen privacy indicator for the Omarchy bar: lights up whenever a program is actually using your webcam, so a silent capture can't go unnoticed. The camera counterpart to Omarchy's built-in microphone in-use indicator.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {
     "displayName": "Privacy Indicators",
-    "description": "Shows when your camera is in use (microphone planned)",
+    "description": "Lights the bar when your webcam is in use",
     "category": "System",
     "allowMultiple": false,
     "defaultSection": "right"
