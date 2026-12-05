@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "miley.camguard",
+  "name": "Camera Guard",
+  "version": "0.1.0",
+  "author": "miley",
+  "description": "Lights up in the bar whenever a program opens the webcam, so a silent capture can't go unnoticed.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Camera Guard",
+    "description": "Shows when the webcam is in use",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

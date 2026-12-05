@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# camwatch — report when a real camera capture device is opened or closed.
+#
+# Part of the miley.camguard Omarchy plugin. Event-driven via inotify, so even a
+# sub-second frame grab is seen (a poll could slip between frames). The only
+# dependency beyond coreutils is inotify-tools (inotifywait).
+#
+#   camwatch monitor   stream a bare OPEN / CLOSE token per kernel event
+#   camwatch count     print how many of this user's processes hold a node open
+#   camwatch nodes     print the capture device nodes being watched
+set -u
+
+# List the real video-capture nodes to watch.
+#
+#  - Virtual nodes (v4l2loopback etc.) have no sysfs device link and are skipped,
+#    so the loopback camera can't raise a false alert.
+#  - Only nodes whose Device Caps advertise "Video Capture" are kept. A UVC
+#    webcam also exposes "Metadata Capture" nodes (e.g. /dev/video1, video3);
+#    apps such as Discord hold those open continuously as a device subscription
+#    without ever capturing video, so counting them would mean a permanent false
+#    "in use". If v4l2-ctl is unavailable we fall back to including the node.
+camera_nodes() {
+  local n d
+  for d in /dev/video*; do
+    [ -e "$d" ] || continue
+    n=${d##*/}
+    [ -e "/sys/class/video4linux/$n/device" ] || continue
+    if command -v v4l2-ctl >/dev/null 2>&1; then
+      v4l2-ctl -d "$d" --info 2>/dev/null \
+        | sed -n '/Device Caps/,/^[A-Za-z]/p' \
+        | grep -q 'Video Capture' || continue
+    fi
+    printf '%s\n' "$d"
+  done
+}
+
+cmd=${1:-monitor}
+
+case "$cmd" in
+  nodes)
+    camera_nodes
+    ;;
+
+  count)
+    # Count, across all processes, the open fds that are symlinks to a real
+    # capture node. One find pass with OR'd -lname tests matches the symlink
+    # targets directly in C — faster and more reliable than a per-fd readlink
+    # loop (readlink intermittently fails to resolve another process's device
+    # fd). Processes owned by other users are skipped (permission denied,
+    # suppressed); their open() still raises an inotify event in monitor mode.
+    args=()
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      [ "${#args[@]}" -gt 0 ] && args+=(-o)
+      args+=(-lname "$d")
+    done < <(camera_nodes)
+    [ "${#args[@]}" -gt 0 ] || { echo 0; exit 0; }
+    find /proc/[0-9]*/fd \( "${args[@]}" \) 2>/dev/null | wc -l
+    ;;
+
+  monitor)
+    mapfile -t nodes < <(camera_nodes)
+    if [ "${#nodes[@]}" -eq 0 ]; then
+      # No camera present yet. Sleep briefly and exit so the caller can respawn
+      # us later (hotplug) without spinning in a tight loop.
+      sleep 10
+      exit 0
+    fi
+    # Line-buffer so events reach the reader immediately. A bare %e token per
+    # event ("OPEN", "CLOSE_NOWRITE", "CLOSE_WRITE") is all the widget needs.
+    exec stdbuf -oL inotifywait -m -q \
+      -e open -e close \
+      --format '%e' \
+      "${nodes[@]}"
+    ;;
+
+  *)
+    echo "usage: camwatch [monitor|count|nodes]" >&2
+    exit 2
+    ;;
+esac
