@@ -5,7 +5,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "miley.camguard"
+  moduleName: "mileypewpew.oma-pin"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
